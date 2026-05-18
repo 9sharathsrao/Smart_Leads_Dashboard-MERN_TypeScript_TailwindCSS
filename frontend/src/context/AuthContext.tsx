@@ -33,7 +33,12 @@ const authReducer = (state: AuthState, action: AuthAction): AuthState => {
         isLoading: false,
       };
     case 'LOGOUT':
-      return { ...initialState, token: null, isLoading: false };
+      return { 
+        user: null,
+        token: null,
+        isAuthenticated: false,
+        isLoading: false 
+      };
     default:
       return state;
   }
@@ -44,6 +49,12 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
+  const logout = () => {
+    localStorage.removeItem('gigflow_token');
+    localStorage.removeItem('gigflow_user');
+    dispatch({ type: 'LOGOUT' });
+  };
+
   useEffect(() => {
     const initAuth = async () => {
       const token = localStorage.getItem('gigflow_token');
@@ -53,12 +64,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
       try {
         const res = await authApi.getMe();
-        if (res.success && res.data?.user) {
+        if (res && res.success && res.data?.user) {
           dispatch({ type: 'SET_AUTH', payload: { user: res.data.user, token } });
         } else {
           logout();
         }
-      } catch {
+      } catch (error) {
+        console.error("Auth initialization failed:", error);
         logout();
       }
     };
@@ -66,25 +78,27 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }, []);
 
   const login = async (email: string, password: string) => {
-    const res = await authApi.login({ email, password });
-    if (res.success && res.data) {
-      localStorage.setItem('gigflow_token', res.data.token);
-      dispatch({ type: 'SET_AUTH', payload: res.data });
+    try {
+      const res = await authApi.login({ email, password });
+      if (res && res.success && res.data) {
+        localStorage.setItem('gigflow_token', res.data.token);
+        dispatch({ type: 'SET_AUTH', payload: res.data });
+      }
+    } catch (err) {
+      throw err;
     }
   };
 
   const register = async (name: string, email: string, password: string, role?: string) => {
-    const res = await authApi.register({ name, email, password, role });
-    if (res.success && res.data) {
-      localStorage.setItem('gigflow_token', res.data.token);
-      dispatch({ type: 'SET_AUTH', payload: res.data });
+    try {
+      const res = await authApi.register({ name, email, password, role });
+      if (res && res.success && res.data) {
+        localStorage.setItem('gigflow_token', res.data.token);
+        dispatch({ type: 'SET_AUTH', payload: res.data });
+      }
+    } catch (err) {
+      throw err;
     }
-  };
-
-  const logout = () => {
-    localStorage.removeItem('gigflow_token');
-    localStorage.removeItem('gigflow_user');
-    dispatch({ type: 'LOGOUT' });
   };
 
   return (

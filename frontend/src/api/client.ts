@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import axios, { AxiosError } from 'axios';
 
-const BASE_URL = import.meta.env.VITE_API_URL || '/api';
+const BASE_URL = import.meta.env.VITE_API_URL || 'https://your-backend-name.onrender.com/api';
 
 const apiClient = axios.create({
   baseURL: BASE_URL,
