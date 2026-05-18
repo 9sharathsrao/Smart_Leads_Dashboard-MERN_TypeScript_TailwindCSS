@@ -1,7 +1,7 @@
 import { Response, NextFunction } from 'express';
 import { FilterQuery } from 'mongoose';
 import Lead, { ILeadDocument } from '../models/Lead';
-import { AuthRequest, LeadFilters, LeadStatus, LeadSource } from '../types';
+import { AuthRequest, LeadStatus, LeadSource } from '../types';
 import { createError } from '../middleware/errorHandler';
 import { convertLeadsToCSV } from '../utils/csv';
 
@@ -26,7 +26,6 @@ export const getLeads = async (
 
     const filter: FilterQuery<ILeadDocument> = {};
 
-    // Role-based access: sales users only see their own leads
     if (req.user?.role === 'sales') {
       filter.createdBy = req.user.id;
     }
@@ -214,8 +213,9 @@ export const exportLeadsCSV = async (
       filter.$or = [{ name: searchRegex }, { email: searchRegex }];
     }
 
-    const leads = await Lead.find(filter).sort({ createdAt: -1 }).lean();
-    const csv = convertLeadsToCSV(leads as ILeadDocument[]);
+    // ✅ FIX: removed .lean() so type is ILeadDocument[] directly
+    const leads = await Lead.find(filter).sort({ createdAt: -1 });
+    const csv = convertLeadsToCSV(leads);
 
     res.setHeader('Content-Type', 'text/csv');
     res.setHeader('Content-Disposition', 'attachment; filename="leads.csv"');
