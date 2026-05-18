@@ -32,11 +32,9 @@ const DashboardPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Merge debounced search into filters
   const activeFilters = { ...filters, search: debouncedSearch || undefined };
   const { leads, meta, isLoading, refetch } = useLeads(activeFilters);
 
-  // Fetch users for admin
   useEffect(() => {
     if (isAdmin) {
       authApi.getUsers().then((res) => {
@@ -45,7 +43,6 @@ const DashboardPage: React.FC = () => {
     }
   }, [isAdmin]);
 
-  // Reset to page 1 when filters/search change
   useEffect(() => {
     setFilters((prev) => ({ ...prev, page: 1 }));
   }, [debouncedSearch]);
@@ -122,6 +119,20 @@ const DashboardPage: React.FC = () => {
     }
   };
 
+  // ✅ FIX: properly convert Lead to LeadFormData for editing
+  const getEditInitialData = (lead: Lead): Partial<LeadFormData> => ({
+    name: lead.name,
+    email: lead.email,
+    status: lead.status,
+    source: lead.source,
+    notes: lead.notes,
+    // assignedTo could be a User object or string — extract just the id
+    assignedTo:
+      lead.assignedTo && typeof lead.assignedTo === 'object'
+        ? lead.assignedTo.id
+        : lead.assignedTo ?? undefined,
+  });
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       <Navbar />
@@ -193,7 +204,7 @@ const DashboardPage: React.FC = () => {
       <Modal isOpen={!!editingLead} onClose={() => setEditingLead(null)} title="Edit Lead" size="lg">
         {editingLead && (
           <LeadForm
-            initialData={editingLead}
+            initialData={getEditInitialData(editingLead)}
             users={users}
             isAdmin={isAdmin}
             onSubmit={handleUpdate}
